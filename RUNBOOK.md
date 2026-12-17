@@ -19,11 +19,26 @@ Todos los comandos son PowerShell (Windows PowerShell 5.1: sin `&&` ni `||`). Lo
 
 ## 1. Probar sin publicar (laptop de quien mantiene)
 
-El `managed-settings.json` local **no manda** sobre el de la consola de una cuenta Team (la consola gana). Sin tocar la consola:
+El `managed-settings.json` local **no manda** sobre el de la consola de una cuenta Team (la consola gana, y fija el endpoint y el token). Sin tocar la consola, y con la sesión que ya tiene endpoint y token:
 
-1. Cargar el plugin por directorio: `claude --plugin-dir <ruta-del-repo>\claude\plugin`.
-2. En la shell de esa sesión: `OTEL_LOGS_EXPORTER=otlp`, `OTEL_LOG_TOOL_DETAILS=1` y los cuatro flags de contenido (`OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES`) en `0`. El endpoint y el token los pone la consola.
-3. Trabajar ~10 turnos reales y comprobar que cada uno quedó etiquetado en la vista de actividad. Un turno interrumpido con Esc queda sin etiqueta (es lo esperado). Con el eco caído, `Stop` debe dejar terminar (falla abierto).
+```powershell
+# En una terminal nueva. Los cuatro flags de contenido SIEMPRE en 0; solo se encienden los logs y el detalle de herramientas.
+$env:OTEL_LOGS_EXPORTER = 'otlp'
+$env:OTEL_LOG_TOOL_DETAILS = '1'
+$env:OTEL_LOG_USER_PROMPTS = '0'
+$env:OTEL_LOG_ASSISTANT_RESPONSES = '0'
+$env:OTEL_LOG_TOOL_CONTENT = '0'
+$env:OTEL_LOG_RAW_API_BODIES = '0'
+$env:OTEL_BLRP_MAX_EXPORT_BATCH_SIZE = '50'   # el mismo valor que LOGS_EXPORTER_ENV del core
+claude --plugin-dir <ruta-del-repo>\claude\plugin
+```
+
+La primera llamada a `clasificar_actividad` pide permiso (el `permissions.allow` solo lo pone la consola): acepta «siempre» en esa sesión. Luego:
+
+1. Trabajar ~10 turnos reales y comprobar en la vista de actividad (`/aiops/equipo/actividad`, solo Dirección y C-Level) que cada uno quedó etiquetado. Un turno interrumpido con Esc queda sin etiqueta (es lo esperado).
+2. Con el eco inalcanzable, `Stop` debe dejar terminar (falla abierto).
+3. Anotar bytes por lote y eventos por minuto: es la medición **S-C7** que despeja **PV-02** (y fija el tope de cuerpo del core).
+4. Esta misma prueba confirma que el plugin carga y que los hooks corren. **PV-03** (el plugin forzado con `source: github` + `ref`) se despeja aparte: con una cuenta **sin** managed de Team, un `managed-settings.json` local con las claves `extraKnownMarketplaces` y `enabledPlugins` del JSON renderizado debe cargar el plugin sin diálogos ni OAuth.
 
 > **Mientras dura la prueba**, comandos, rutas y URLs de las herramientas de esa sesión viajan al receptor (que los descarta al parsear): usa una sesión de bajo riesgo.
 
