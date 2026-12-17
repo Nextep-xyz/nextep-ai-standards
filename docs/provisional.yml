@@ -4,11 +4,6 @@
 # o si un valor provisional aparece sin entrada. Reemplazar = cambiar el valor en el archivo y borrar la entrada, en el mismo commit.
 version: 1
 entries:
-  - id: PV-01
-    file: claude/plugin/.mcp.json
-    pattern: 'api\.example\.com'
-    what: "URL del MCP eco: host de ejemplo, el eco aun no esta desplegado."
-    replace: "Poner la URL real de POST /ai-usage/mcp (la devuelve el deploy del core). Si su host no esta en la allowlist publica del gate public-names, declarar la excepcion dos veces (ver AGENTS.md)."
   - id: PV-02
     file: tools/render-managed-settings/render.ts
     pattern: 'provisional-ledger: PV-02'

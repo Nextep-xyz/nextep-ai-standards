@@ -1,5 +1,6 @@
 import { formatFindings, parseDenylist, scanPublic } from '@nextep/gates';
 import { REPO_ROOT } from '@governance/lib/repo';
+import { allowedHostsWithDeclared } from '@governance/lib/endpoints';
 
 // G13 (misma regla que el gate G13 de nextep-platform-workflows y de nextep-packages): este repositorio es PUBLICO. Nada de nombres internos,
 // cuentas, dominios, correos ni IPs privadas, en ningun archivo versionado o por versionar (git ls-files -co --exclude-standard).
@@ -7,6 +8,7 @@ import { REPO_ROOT } from '@governance/lib/repo';
 // La denylist de nombres internos NO vive en el repo (listarla aqui filtraria justo lo que protege): llega por entorno, como secreto de la
 // organizacion en CI (`INTERNAL_DENYLIST`, separada por comas o saltos de linea). En CI el gate FALLA si falta; en un PR de un fork (sin
 // acceso a secretos, GATE_FORK_PR=true) y en local corren solo los detectores genericos y se avisa.
+// Los hosts fuera de la allowlist de fabrica solo entran si estan declarados en docs/public-endpoints.yml (gate `public-endpoints`).
 
 const inCi = process.env.CI === 'true' && process.env.GATE_FORK_PR !== 'true';
 const denylist = parseDenylist(process.env.INTERNAL_DENYLIST);
@@ -20,7 +22,7 @@ describe('G13: el repositorio no contiene nombres internos, cuentas, correos, IP
   it('el escaner descubre sujetos y no encuentra nada', () => {
     // pnpm-lock.yaml es metadata GENERADA de paquetes de terceros (correos de autores, nombres de mantenedores): no la escribimos nosotros.
     // Es la unica exclusion; si el lockfile deja de existir, el escaner lo reporta como exclusion obsoleta.
-    const result = scanPublic({ root: REPO_ROOT, denylist, requireDenylist: inCi, ignoreFiles: ['pnpm-lock.yaml'] });
+    const result = scanPublic({ root: REPO_ROOT, denylist, requireDenylist: inCi, ignoreFiles: ['pnpm-lock.yaml'], allowedHosts: allowedHostsWithDeclared() });
     // Un gate que no encuentra sujetos no prueba nada: este repo tiene decenas de archivos de texto.
     expect(result.scanned).toBeGreaterThan(20);
     expect(formatFindings(result.findings)).toBe('');

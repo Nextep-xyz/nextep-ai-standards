@@ -9,7 +9,13 @@ Todos los comandos son PowerShell (Windows PowerShell 5.1: sin `&&` ni `||`). Lo
 1. `docs/provisional.yml` **vacío**. Mientras tenga entradas, `pnpm render` se niega a generar el JSON (a propósito). Cada entrada dice qué reemplazar y cómo.
 2. `pnpm test` y `pnpm typecheck` en verde, con `INTERNAL_DENYLIST` definida (sin ella el gate público solo corre los detectores genéricos).
 3. `OTEL_BLRP_MAX_EXPORT_BATCH_SIZE` de `tools/render-managed-settings/render.ts` **igual** al `LOGS_EXPORTER_ENV` del core. No hay gate entre repos: esta comparación es manual y es parte de este paso.
-4. La URL de `claude/plugin/.mcp.json` es la del eco desplegado y responde: `tools/list` devuelve la herramienta `clasificar_actividad` con un `enum` por campo (`tipo` y `dominio`).
+4. La URL de `claude/plugin/.mcp.json` es la del eco desplegado y responde. Comprobación (visto el 2026-12-17: `initialize` → servidor `nextep-actividad`, `tools/list` → una herramienta con un `enum` por campo, `GET` → 405); repítela antes de publicar:
+
+   ```powershell
+   $u = (Get-Content claude\plugin\.mcp.json -Raw | ConvertFrom-Json).mcpServers.'nextep-actividad'.url
+   $r = Invoke-RestMethod -Method Post -Uri $u -ContentType 'application/json' -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+   $r.result.tools | ForEach-Object { $_.name; $_.inputSchema.required; $_.inputSchema.properties.tipo.enum; $_.inputSchema.properties.dominio.enum }
+   ```
 
 ## 1. Probar sin publicar (laptop de quien mantiene)
 
@@ -33,7 +39,7 @@ El `managed-settings.json` local **no manda** sobre el de la consola de una cuen
    Get-Content "$env:TEMP\managed.json" -Raw | Set-Clipboard
    ```
 
-4. Pegar en la consola, **primero el plugin** (`extraKnownMarketplaces` + `enabledPlugins` + `permissions.allow`) y, minutos después, el bloque `env` de logs. Dos pasos, dos rollbacks.
+4. **Fusionar, no reemplazar:** el JSON trae solo las claves de este repo (`env` de OTel, `permissions.allow`, `extraKnownMarketplaces`, `enabledPlugins`). La consola puede tener otras claves (p. ej. `claudeMd`) y el endpoint y el token de las métricas de hoy: conserva las ajenas y reutiliza el mismo token de ingesta. Pegar en la consola, **primero el plugin** (`extraKnownMarketplaces` + `enabledPlugins` + `permissions.allow`) y, minutos después, el bloque `env` de logs. Dos pasos, dos rollbacks.
 5. Borrar el archivo y limpiar el portapapeles y la variable:
 
    ```powershell

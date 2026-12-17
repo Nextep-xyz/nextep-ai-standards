@@ -1,0 +1,12 @@
+# Hosts que SI pueden aparecer en este repo publico aunque no esten en la allowlist del escaner `public-names`.
+# Toda entrada se declara DOS veces: aqui (con motivo, dueno y caducidad) y en los `files` que la usan. Un host declarado no puede aparecer en
+# ningun otro archivo del repo, y la entrada falla si el host ya no esta en alguno de sus archivos (obsoleta) o si caduco (gate `public-endpoints`).
+version: 1
+endpoints:
+  - id: EP-MCP-ECHO
+    host: api-prod-hub.nextep.xyz
+    files:
+      - claude/plugin/.mcp.json
+    reason: "URL del MCP eco que el plugin necesita en .mcp.json para conectarse: sin estado, sin base ni secretos, no expone datos. El riesgo de exponerla (disponibilidad, no fuga) esta aceptado por escrito en el spec de clasificacion de actividad."
+    owner: "mantenedores de nextep-ai-standards"
+    expires: "2027-06-30"

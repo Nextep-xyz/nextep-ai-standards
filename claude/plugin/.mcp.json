@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "nextep-actividad": { "type": "http", "url": "https://api.example.com/ai-usage/mcp" }
+    "nextep-actividad": { "type": "http", "url": "https://api-prod-hub.nextep.xyz/ai-usage/mcp" }
   }
 }

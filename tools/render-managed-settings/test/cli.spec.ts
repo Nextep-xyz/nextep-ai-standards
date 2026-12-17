@@ -40,7 +40,7 @@ describe('CLI de render-managed-settings', () => {
   it('con el ledger real del repo se niega (hoy hay entradas provisionales) y no escribe nada', () => {
     const file = path.join(tmp, 'managed.json');
     expect(main(args(file), { NEXTEP_OTLP_TOKEN: token })).toBe(1);
-    expect(err.join('')).toMatch(/provisionales \(PV-01/);
+    expect(err.join('')).toMatch(/provisionales \(PV-\d+/);
     expect(fs.existsSync(file)).toBe(false);
     expect(err.join('') + out.join('')).not.toContain(token);
   });

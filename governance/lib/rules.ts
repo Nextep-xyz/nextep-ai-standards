@@ -138,6 +138,39 @@ export function ledgerProblems(ledger: LedgerRef[], files: SourceFile[]): string
   return problems;
 }
 
+// ---------- hosts publicos declarados ----------
+
+export interface PublicEndpoint {
+  id: string;
+  host: string;
+  files: string[];
+  reason: string;
+  owner: string;
+  expires: string;
+}
+
+/**
+ * Un host fuera de la allowlist publica del escaner solo entra si esta DECLARADO (docs/public-endpoints.yml) y aparece en los archivos que la
+ * entrada nombra: declarado dos veces, caduca, y no puede aparecer en ningun otro archivo del repo.
+ */
+export function publicEndpointProblems(entries: PublicEndpoint[], files: SourceFile[], today: string): string[] {
+  const problems: string[] = [];
+  const byPath = new Map(files.map((f) => [f.path, f.content.toLowerCase()]));
+  for (const e of entries) {
+    if (e.reason.length < 20) problems.push(`${e.id}: el motivo debe explicar por que el host es publico (>= 20 caracteres)`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.expires) || e.expires < today) problems.push(`${e.id}: caducidad invalida o vencida (${e.expires}): renovala con una decision explicita`);
+    for (const file of e.files) {
+      const content = byPath.get(file);
+      if (content === undefined) problems.push(`${e.id}: ${file} no existe (entrada obsoleta: borrala)`);
+      else if (!content.includes(e.host.toLowerCase())) problems.push(`${e.id}: ${file} ya no contiene el host (entrada obsoleta: borrala)`);
+    }
+    for (const f of files) {
+      if (!e.files.includes(f.path) && byPath.get(f.path)?.includes(e.host.toLowerCase())) problems.push(`${f.path}: contiene el host declarado en ${e.id}, que no figura en sus archivos`);
+    }
+  }
+  return problems;
+}
+
 // ---------- callers de CI ----------
 
 export function workflowCallerProblems(workflow: SourceFile): string[] {
