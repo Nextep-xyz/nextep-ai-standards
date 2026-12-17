@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { REPO_ROOT } from '@governance/lib/repo';
 import { isInside, main } from '@tools/render-managed-settings/cli';
+import { loadLedger } from '@tools/render-managed-settings/ledger';
 
 // El CLI: el token solo entra por entorno, la salida nunca cae dentro del repo, y el ledger provisional lo detiene.
 
@@ -37,12 +38,18 @@ function cleanRepo(): string {
 const args = (outFile: string) => ['--endpoint', 'https://api.example.com/ai-usage/otlp', '--ref', 'v0.1.0', '--out', outFile];
 
 describe('CLI de render-managed-settings', () => {
-  it('con el ledger real del repo se niega (hoy hay entradas provisionales) y no escribe nada', () => {
+  it('con una entrada provisional en el ledger se niega y no escribe nada', () => {
+    const root = cleanRepo();
+    fs.writeFileSync(path.join(root, 'docs', 'provisional.yml'), "version: 1\nentries:\n  - { id: PV-99, file: a, pattern: b, what: c, replace: d }\n");
     const file = path.join(tmp, 'managed.json');
-    expect(main(args(file), { NEXTEP_OTLP_TOKEN: token })).toBe(1);
-    expect(err.join('')).toMatch(/provisionales \(PV-\d+/);
+    expect(main(args(file), { NEXTEP_OTLP_TOKEN: token }, root)).toBe(1);
+    expect(err.join('')).toMatch(/provisionales \(PV-99\)/);
     expect(fs.existsSync(file)).toBe(false);
     expect(err.join('') + out.join('')).not.toContain(token);
+  });
+
+  it('el ledger real del repo esta vacio: el renderer no esta bloqueado (si vuelve a tener entradas, este test avisa)', () => {
+    expect(loadLedger(REPO_ROOT)).toEqual([]);
   });
 
   it('con el ledger vacio escribe fuera del repo, sin imprimir el token', () => {

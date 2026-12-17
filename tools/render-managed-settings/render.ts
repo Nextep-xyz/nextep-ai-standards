@@ -12,8 +12,9 @@ export const DEFAULT_MARKETPLACE_REPO = 'Nextep-xyz/nextep-ai-standards';
 
 /**
  * Lo que el core entrega como `LOGS_EXPORTER_ENV`: acota el lote del exportador de logs para no pasar el limite sincrono de la Lambda
- * (un 413 hace que el exportador PIERDA el lote). Es una COPIA a mano de un valor que vive en otro repo.
- * provisional-ledger: PV-02
+ * (un 413 hace que el exportador PIERDA el lote). Es una COPIA a mano de un valor que vive en otro repo: los dos deben coincidir.
+ * Medicion 2026-12-17 (11 turnos reales, 503 eventos): ~1,6 KiB por evento, maximo 3,2 KiB, o sea ~160 KiB en el peor lote de 50 frente a un
+ * tope de 5 MiB. Es una ESTIMACION desde la copia `console`, no bytes de la red (el endpoint lo fija la consola y no se puede redirigir).
  */
 export const LOGS_EXPORTER_ENV = { OTEL_BLRP_MAX_EXPORT_BATCH_SIZE: '50' } as const;
 
@@ -129,7 +130,7 @@ export function renderManagedSettings(input: RenderInput): ManagedSettings {
     },
     permissions: { allow: [pluginToolName(input.facts)] },
     extraKnownMarketplaces: {
-      // provisional-ledger: PV-03
+      // Forma github + ref fijado: NO probada forzada desde la consola (riesgo aceptado, RUNBOOK.md seccion 5); el primer paso del rollout lo prueba.
       [input.facts.marketplaceName]: { source: { source: 'github', repo, ref: input.ref } },
     },
     enabledPlugins: { [`${input.facts.pluginName}@${input.facts.marketplaceName}`]: true },

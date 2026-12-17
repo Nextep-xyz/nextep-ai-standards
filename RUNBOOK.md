@@ -6,7 +6,7 @@ Todos los comandos son PowerShell (Windows PowerShell 5.1: sin `&&` ni `||`). Lo
 
 ## 0. Antes de publicar nada
 
-1. `docs/provisional.yml` **vacío**. Mientras tenga entradas, `pnpm render` se niega a generar el JSON (a propósito). Cada entrada dice qué reemplazar y cómo.
+1. `docs/provisional.yml` **vacío** (lo está desde 2026-12-17). Si vuelve a tener entradas, `pnpm render` se niega a generar el JSON (a propósito); cada entrada dice qué reemplazar y cómo.
 2. `pnpm test` y `pnpm typecheck` en verde, con `INTERNAL_DENYLIST` definida (sin ella el gate público solo corre los detectores genéricos).
 3. `OTEL_BLRP_MAX_EXPORT_BATCH_SIZE` de `tools/render-managed-settings/render.ts` **igual** al `LOGS_EXPORTER_ENV` del core. No hay gate entre repos: esta comparación es manual y es parte de este paso.
 4. La URL de `claude/plugin/.mcp.json` es la del eco desplegado y responde. Comprobación (visto el 2026-12-17: `initialize` → servidor `nextep-actividad`, `tools/list` → una herramienta con un `enum` por campo, `GET` → 405); repítela antes de publicar:
@@ -37,8 +37,8 @@ La primera llamada a `clasificar_actividad` pide permiso (el `permissions.allow`
 
 1. Trabajar ~10 turnos reales y comprobar en la vista de actividad (`/aiops/equipo/actividad`, solo Dirección y C-Level) que cada uno quedó etiquetado. Un turno interrumpido con Esc queda sin etiqueta (es lo esperado).
 2. Con el eco inalcanzable, `Stop` debe dejar terminar (falla abierto).
-3. Anotar bytes por lote y eventos por minuto: es la medición **S-C7** que despeja **PV-02** (y fija el tope de cuerpo del core).
-4. Esta misma prueba confirma que el plugin carga y que los hooks corren. **PV-03** (el plugin forzado con `source: github` + `ref`) se despeja aparte: con una cuenta **sin** managed de Team, un `managed-settings.json` local con las claves `extraKnownMarketplaces` y `enabledPlugins` del JSON renderizado debe cargar el plugin sin diálogos ni OAuth.
+3. Medición S-C7 (hecha el 2026-12-17 con 11 turnos headless, ver el spec): ~1,6 KiB por evento, máximo 3,2 KiB, ~160 KiB en el peor lote de 50 frente a un tope de 5 MiB. Es una **estimación** desde la copia `console` (el endpoint lo fija la consola, no se puede capturar en la red). Repítela con tráfico real tras el rollout y, si cambia el valor, igualar `LOGS_EXPORTER_ENV` del core y el renderer.
+4. Esta misma prueba confirma que el plugin carga y que los hooks corren. La forma **forzada** (`source: github` + `ref`) no se pudo probar sin una cuenta fuera de Team: se aceptó el riesgo (ver sección 5) y **el primer paso del rollout es la prueba** (sección 2, paso 4).
 
 > **Mientras dura la prueba**, comandos, rutas y URLs de las herramientas de esa sesión viajan al receptor (que los descarta al parsear): usa una sesión de bajo riesgo.
 
@@ -80,6 +80,6 @@ La primera llamada a `clasificar_actividad` pide permiso (el `permissions.allow`
 
 ## 5. Lo que no se ha verificado todavía
 
-- Que una cuenta Team **cargue el plugin forzado** desde `extraKnownMarketplaces` con `source: github` + `ref` fijado (PV-03 del ledger).
+- Que una cuenta Team **cargue el plugin forzado** desde `extraKnownMarketplaces` con `source: github` + `ref` fijado (riesgo aceptado el 2026-12-17: el primer paso del rollout, una sola clave, es la prueba; si no carga, se ajusta el renderer y su test).
 - Que un desarrollador **no pueda apagar** los hooks de un plugin forzado con `disableAllHooks`. Si pudiera, los hooks pasan al managed settings.
 - Los hooks en **macOS** y en **Linux**: solo se probaron con Git Bash en Windows. Linux lo cubre el CI al correr `pnpm test`; macOS no lo cubre nada.

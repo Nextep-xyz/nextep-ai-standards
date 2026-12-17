@@ -2,15 +2,6 @@
 # Mientras haya una entrada, `tools/render-managed-settings` se niega a generar el JSON de la consola (gate `provisional-ledger`).
 # Toda entrada se declara DOS veces: aqui y como `pattern` en su `file`. El gate falla si el patron ya no aparece (entrada obsoleta: borrala)
 # o si un valor provisional aparece sin entrada. Reemplazar = cambiar el valor en el archivo y borrar la entrada, en el mismo commit.
+# Vacio desde 2026-12-17. Lo que se acepto sin verificar (no es provisional: se conoce y se asumio) esta en RUNBOOK.md seccion 5.
 version: 1
-entries:
-  - id: PV-02
-    file: tools/render-managed-settings/render.ts
-    pattern: 'provisional-ledger: PV-02'
-    what: "OTEL_BLRP_MAX_EXPORT_BATCH_SIZE copiado a mano del core (LOGS_EXPORTER_ENV); el core lo marca provisional hasta medir bytes por lote (S-C7)."
-    replace: "Tras S-C7, igualar el valor al del core y borrar la marca del codigo. Los dos repos deben coincidir: no hay gate entre repos, es una verificacion del RUNBOOK."
-  - id: PV-03
-    file: tools/render-managed-settings/render.ts
-    pattern: 'provisional-ledger: PV-03'
-    what: "Forma del marketplace en managed settings (source github + ref fijado): no se ha probado forzado desde la consola; el spike uso un directorio local."
-    replace: "Verificar con el plugin forzado en una cuenta de prueba (S-C6 forzado). Si la forma es otra, ajustar el renderer y su test; luego borrar la marca."
+entries: []
