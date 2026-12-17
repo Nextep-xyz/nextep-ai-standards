@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "nextep-actividad": { "type": "http", "url": "https://api.example.com/ai-usage/mcp" }
+  }
+}

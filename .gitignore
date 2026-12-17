@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+dist/
+*.tsbuildinfo
+.env
+.DS_Store
+
+# Salida de tools/render-managed-settings: lleva el token de ingesta. NUNCA se versiona (la renderiza el CLI fuera del arbol; esto es la
+# segunda barrera, y el gate `rendered-output` falla si algo asi aparece como versionable).
+managed-settings*.json
+*.rendered.json
+rendered/

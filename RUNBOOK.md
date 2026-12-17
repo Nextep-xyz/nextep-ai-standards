@@ -1,0 +1,64 @@
+# RUNBOOK — publicar, verificar y revertir
+
+Todos los comandos son PowerShell (Windows PowerShell 5.1: sin `&&` ni `||`). Los hooks y los gates necesitan un `sh` POSIX (Git for Windows).
+
+> **Alcance de un cambio.** Los managed settings de una organización Team **no se segmentan**: lo que se publica llega a todas las laptops en ≤ 1 h. Por eso cada paso es **una clave, con su rollback**, y se acepta antes en una sola laptop (ver «Probar sin publicar»).
+
+## 0. Antes de publicar nada
+
+1. `docs/provisional.yml` **vacío**. Mientras tenga entradas, `pnpm render` se niega a generar el JSON (a propósito). Cada entrada dice qué reemplazar y cómo.
+2. `pnpm test` y `pnpm typecheck` en verde, con `INTERNAL_DENYLIST` definida (sin ella el gate público solo corre los detectores genéricos).
+3. `OTEL_BLRP_MAX_EXPORT_BATCH_SIZE` de `tools/render-managed-settings/render.ts` **igual** al `LOGS_EXPORTER_ENV` del core. No hay gate entre repos: esta comparación es manual y es parte de este paso.
+4. La URL de `claude/plugin/.mcp.json` es la del eco desplegado y responde: `tools/list` devuelve la herramienta `clasificar_actividad` con un `enum` por campo (`tipo` y `dominio`).
+
+## 1. Probar sin publicar (laptop de quien mantiene)
+
+El `managed-settings.json` local **no manda** sobre el de la consola de una cuenta Team (la consola gana). Sin tocar la consola:
+
+1. Cargar el plugin por directorio: `claude --plugin-dir <ruta-del-repo>\claude\plugin`.
+2. En la shell de esa sesión: `OTEL_LOGS_EXPORTER=otlp`, `OTEL_LOG_TOOL_DETAILS=1` y los cuatro flags de contenido (`OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES`) en `0`. El endpoint y el token los pone la consola.
+3. Trabajar ~10 turnos reales y comprobar que cada uno quedó etiquetado en la vista de actividad. Un turno interrumpido con Esc queda sin etiqueta (es lo esperado). Con el eco caído, `Stop` debe dejar terminar (falla abierto).
+
+> **Mientras dura la prueba**, comandos, rutas y URLs de las herramientas de esa sesión viajan al receptor (que los descarta al parsear): usa una sesión de bajo riesgo.
+
+## 2. Publicar (una clave por paso)
+
+1. **Avisar al equipo** qué se registra y quién lo ve (lo decide quien gobierna la organización; no es un paso de ingeniería).
+2. Un mantenedor empuja el tag `vX.Y.Z` (con `version` de `claude/plugin/.claude-plugin/plugin.json` igual al tag). **No muevas ni borres tags.**
+3. Generar el JSON (fuera del árbol del repo; lleva el token):
+
+   ```powershell
+   $env:NEXTEP_OTLP_TOKEN = Read-Host 'Token de ingesta (solo escritura)'   # nunca por argumento: queda en el historial
+   pnpm render --endpoint https://<host>/<ruta-otlp> --ref vX.Y.Z --out "$env:TEMP\managed.json"
+   Get-Content "$env:TEMP\managed.json" -Raw | Set-Clipboard
+   ```
+
+4. Pegar en la consola, **primero el plugin** (`extraKnownMarketplaces` + `enabledPlugins` + `permissions.allow`) y, minutos después, el bloque `env` de logs. Dos pasos, dos rollbacks.
+5. Borrar el archivo y limpiar el portapapeles y la variable:
+
+   ```powershell
+   Remove-Item "$env:TEMP\managed.json"
+   Set-Clipboard -Value $null
+   Remove-Item Env:NEXTEP_OTLP_TOKEN
+   ```
+
+## 3. Verificar (la hora siguiente)
+
+- Llegan turnos con etiqueta de ≥ N personas distintas y la cobertura coincide con la línea base medida en el spike.
+- El log del receptor de logs **no tiene cuerpos** (solo contadores y mensajes fijos).
+- Una laptop con Claude Code: `/status` muestra el plugin y la regla de `SessionStart` llega al modelo.
+
+## 4. Rollback
+
+| Qué se quiere apagar | Cómo |
+|---|---|
+| Solo el flujo de logs | Vaciar la clave `env` de logs en la consola (corta el envío; el plugin sigue y los turnos se etiquetan sin que viaje) |
+| Hooks y MCP | Quitar `enabledPlugins` de la consola (apaga ambos) |
+| Un plugin defectuoso | Volver a renderizar con `--ref` del tag anterior. **Los tags no se reescriben**: el arreglo es un patch nuevo |
+| Todo | Vaciar `env`, `enabledPlugins` y `extraKnownMarketplaces` |
+
+## 5. Lo que no se ha verificado todavía
+
+- Que una cuenta Team **cargue el plugin forzado** desde `extraKnownMarketplaces` con `source: github` + `ref` fijado (PV-03 del ledger).
+- Que un desarrollador **no pueda apagar** los hooks de un plugin forzado con `disableAllHooks`. Si pudiera, los hooks pasan al managed settings.
+- Los hooks en **macOS** y en **Linux**: solo se probaron con Git Bash en Windows. Linux lo cubre el CI al correr `pnpm test`; macOS no lo cubre nada.

@@ -1,0 +1,11 @@
+{
+  "name": "nextep-ai-standards",
+  "owner": { "name": "Nextep" },
+  "plugins": [
+    {
+      "name": "nextep-standards",
+      "source": "./claude/plugin",
+      "description": "Nextep standards for Claude Code: tags every work turn with its activity type and domain."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "tools/render-managed-settings",
+    "outDir": "tools/render-managed-settings/dist",
+    "types": ["node"]
+  },
+  "include": ["tools/render-managed-settings/*.ts"]
+}

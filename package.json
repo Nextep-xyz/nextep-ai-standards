@@ -1,0 +1,25 @@
+{
+  "name": "nextep-ai-standards",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Public standards for AI coding assistants: the Claude Code plugin, the managed-settings renderer and the gates that keep both honest.",
+  "packageManager": "pnpm@10.34.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "jest --config jest.config.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:tools": "tsc -p tsconfig.build.json",
+    "render": "pnpm build:tools && node tools/render-managed-settings/dist/cli.js"
+  },
+  "devDependencies": {
+    "@nextep/gates": "https://github.com/Nextep-xyz/nextep-packages/releases/download/gates-v0.1.1/nextep-gates-0.1.1.tgz",
+    "@types/jest": "30.0.0",
+    "@types/node": "22.20.5",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3",
+    "yaml": "2.9.1"
+  }
+}

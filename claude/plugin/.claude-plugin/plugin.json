@@ -1,0 +1,5 @@
+{
+  "name": "nextep-standards",
+  "version": "0.1.0",
+  "description": "Nextep standards for Claude Code: an activity-classification MCP server plus the hooks that make sure every work turn is tagged."
+}
